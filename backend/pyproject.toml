@@ -1,0 +1,13 @@
+[project]
+name = "agent-rag-backend"
+version = "0.1.0"
+description = "FastAPI backend for the Agent RAG practice project."
+readme = "../README.md"
+requires-python = ">=3.13,<3.14"
+dependencies = [
+    "fastapi[standard]>=0.115.0",
+]
+
+[tool.fastapi]
+entrypoint = "app.main:app"
+
