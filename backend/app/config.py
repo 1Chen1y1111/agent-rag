@@ -1,3 +1,8 @@
+"""集中管理运行配置，负责从环境变量和 `.env` 读取后端设置。
+
+本模块只暴露配置值和就绪状态，不负责连接外部模型或 Milvus。
+"""
+
 from functools import lru_cache
 from pathlib import Path
 from typing import Self
@@ -11,6 +16,8 @@ API_KEY_PLACEHOLDERS = {"", "replace-with-your-api-key"}
 
 
 class Settings(BaseSettings):
+    """后端运行配置模型，统一定义默认值、类型约束和基础校验。"""
+
     model_config = SettingsConfigDict(
         env_file=ENV_FILE,
         env_file_encoding="utf-8",
@@ -35,11 +42,13 @@ class Settings(BaseSettings):
     @field_validator("openai_api_key", "chat_model", "embedding_model", "milvus_uri")
     @classmethod
     def strip_text(cls, value: str) -> str:
+        """清理字符串配置两端空白，避免 `.env` 中的误输入影响校验。"""
         return value.strip()
 
     @field_validator("chunk_overlap")
     @classmethod
     def chunk_overlap_must_be_smaller_than_chunk_size(cls, value: int, info) -> int:
+        """确保切块重叠小于切块大小，避免后续切块循环无法向前推进。"""
         chunk_size = info.data.get("chunk_size")
         if chunk_size is not None and value >= chunk_size:
             raise ValueError("CHUNK_OVERLAP must be smaller than CHUNK_SIZE")
@@ -47,6 +56,7 @@ class Settings(BaseSettings):
 
     @property
     def missing_required_config(self) -> list[str]:
+        """列出 RAG 链路启动前必须补齐的配置项名称。"""
         missing: list[str] = []
         if self.openai_api_key in API_KEY_PLACEHOLDERS:
             missing.append("OPENAI_API_KEY")
@@ -60,9 +70,11 @@ class Settings(BaseSettings):
 
     @property
     def rag_ready(self) -> bool:
+        """表示当前配置是否足够启动真实 RAG 检索和生成链路。"""
         return not self.missing_required_config
 
     def require_rag_config(self) -> Self:
+        """在进入真实 RAG 流程前强制校验关键配置，失败时给出缺失项。"""
         missing = self.missing_required_config
         if missing:
             names = ", ".join(missing)
@@ -72,10 +84,12 @@ class Settings(BaseSettings):
 
 @lru_cache
 def get_settings() -> Settings:
+    """返回进程内缓存的配置对象，避免每次请求重复解析 `.env`。"""
     return Settings()
 
 
 def main() -> None:
+    """命令行配置检查入口，用于本地启动前快速发现缺失或非法配置。"""
     try:
         settings = get_settings().require_rag_config()
     except (RuntimeError, ValidationError) as exc:

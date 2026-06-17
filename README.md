@@ -2,7 +2,7 @@
 
 一个小步迭代的 RAG 知识库练习项目。
 
-当前进度：第 2 步配置与本地启动说明。
+当前进度：第 3 步文档解析与切块。
 
 ## 本地启动
 
@@ -81,6 +81,30 @@ uv run python -m app.config
 Config validation failed: Missing required RAG configuration: OPENAI_API_KEY
 ```
 
+## 文档解析
+
+当前支持：
+
+- Markdown：`.md`、`.markdown`
+- 纯文本：`.txt`
+- PDF：`.pdf`，仅支持可提取文本的 PDF，暂不支持扫描版 OCR
+
+查看样例文档切块：
+
+```bash
+cd backend
+uv run python -m app.document_processing ../samples/knowledge/handbook.md
+uv run python -m app.document_processing ../samples/knowledge/faq.txt
+uv run python -m app.document_processing ../samples/knowledge/sdk-guide.pdf
+```
+
+运行后端测试：
+
+```bash
+cd backend
+uv run pytest -q
+```
+
 ## 当前能力
 
 - FastAPI 最小后端。
@@ -88,3 +112,4 @@ Config validation failed: Missing required RAG configuration: OPENAI_API_KEY
 - 前端读取后端健康检查并展示连接状态。
 - Docker Compose 启动 Milvus standalone。
 - 后端读取 `.env` 并暴露非敏感配置状态。
+- Markdown/TXT/PDF 文档解析与稳定切块。

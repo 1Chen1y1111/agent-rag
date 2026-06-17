@@ -1,0 +1,9 @@
+Question: What is the goal of the knowledge base?
+Answer: The knowledge base helps the Agent find accurate context before answering.
+
+Question: How does streaming work?
+Answer: The backend sends SSE events and the frontend renders text as it arrives.
+
+Question: How should new knowledge be learned?
+Answer: Human-reviewed answers become candidate knowledge before they are added to the searchable store.
+

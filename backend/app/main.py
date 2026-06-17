@@ -1,3 +1,8 @@
+"""FastAPI 应用入口，负责组装应用实例和基础 API。
+
+业务能力应放在独立 service 或 router 中，这里只保留跨应用的装配逻辑。
+"""
+
 from fastapi import FastAPI
 from fastapi.middleware.cors import CORSMiddleware
 
@@ -16,12 +21,14 @@ app.add_middleware(
 
 @app.get("/api/health")
 def health_check() -> dict[str, str]:
+    """返回服务存活状态，用于前端启动页和本地验收。"""
     settings = get_settings()
     return {"status": "ok", "service": settings.service_name}
 
 
 @app.get("/api/config/status")
 def config_status() -> dict[str, object]:
+    """返回非敏感配置状态，帮助判断 RAG 链路是否具备启动条件。"""
     settings = get_settings()
     return {
         "rag_ready": settings.rag_ready,
