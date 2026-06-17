@@ -2,9 +2,24 @@
 
 一个小步迭代的 RAG 知识库练习项目。
 
-当前进度：第 1 步项目骨架。
+当前进度：第 2 步配置与本地启动说明。
 
 ## 本地启动
+
+准备配置：
+
+```bash
+cp .env.example .env
+cp frontend/.env.example frontend/.env
+```
+
+编辑仓库根目录 `.env`，至少填入 `OPENAI_API_KEY`。如果使用非 OpenAI 官方服务，同时修改：
+
+- `OPENAI_BASE_URL`
+- `CHAT_MODEL`
+- `EMBEDDING_MODEL`
+
+前端配置在 `frontend/.env`，默认连接 `http://127.0.0.1:8000`。
 
 启动 Milvus：
 
@@ -17,6 +32,7 @@ docker compose up -d
 ```bash
 cd backend
 uv sync
+uv run python -m app.config
 uv run fastapi dev app/main.py
 ```
 
@@ -31,9 +47,39 @@ npm run dev
 验收地址：
 
 - 后端健康检查：http://127.0.0.1:8000/api/health
+- 后端配置状态：http://127.0.0.1:8000/api/config/status
 - 前端页面：http://127.0.0.1:5173
 - Milvus gRPC：http://localhost:19530
 - Milvus 健康检查：http://localhost:9091/healthz
+
+## 配置说明
+
+后端配置从仓库根目录 `.env` 读取，也可以用同名环境变量覆盖。
+
+关键配置：
+
+- `OPENAI_API_KEY`：OpenAI 兼容 API Key。
+- `OPENAI_BASE_URL`：OpenAI 兼容 API 地址。
+- `CHAT_MODEL`：聊天模型名。
+- `EMBEDDING_MODEL`：Embedding 模型名。
+- `MILVUS_URI`：Milvus 连接地址。
+- `RAG_TOP_K`：检索返回片段数。
+- `RAG_SCORE_THRESHOLD`：检索分数阈值。
+- `CHUNK_SIZE`：文档切块大小。
+- `CHUNK_OVERLAP`：切块重叠大小，必须小于 `CHUNK_SIZE`。
+
+检查配置：
+
+```bash
+cd backend
+uv run python -m app.config
+```
+
+如果缺少关键配置，命令会输出清晰错误，例如：
+
+```text
+Config validation failed: Missing required RAG configuration: OPENAI_API_KEY
+```
 
 ## 当前能力
 
@@ -41,4 +87,4 @@ npm run dev
 - React/Vite 最小前端。
 - 前端读取后端健康检查并展示连接状态。
 - Docker Compose 启动 Milvus standalone。
-
+- 后端读取 `.env` 并暴露非敏感配置状态。
