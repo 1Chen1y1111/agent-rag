@@ -2,7 +2,7 @@
 
 一个小步迭代的 RAG 知识库练习项目。
 
-当前进度：第 3 步文档解析与切块。
+当前进度：第 4 步 Milvus 向量入库与检索。
 
 ## 本地启动
 
@@ -63,6 +63,7 @@ npm run dev
 - `CHAT_MODEL`：聊天模型名。
 - `EMBEDDING_MODEL`：Embedding 模型名。
 - `MILVUS_URI`：Milvus 连接地址。
+- `MILVUS_COLLECTION`：Milvus collection 名称。
 - `RAG_TOP_K`：检索返回片段数。
 - `RAG_SCORE_THRESHOLD`：检索分数阈值。
 - `CHUNK_SIZE`：文档切块大小。
@@ -105,6 +106,36 @@ cd backend
 uv run pytest -q
 ```
 
+## 向量入库与检索
+
+真实 OpenAI-compatible embedding 路径需要先在 `.env` 中填入有效 `OPENAI_API_KEY`、`OPENAI_BASE_URL` 和 `EMBEDDING_MODEL`。
+后端会直接向兼容 API 发送原始文本数组，避免部分兼容服务不接受 token 数组输入。
+
+索引样例文档：
+
+```bash
+cd backend
+uv run python -m app.vector_store index \
+  ../samples/knowledge/handbook.md \
+  ../samples/knowledge/faq.txt \
+  ../samples/knowledge/sdk-guide.pdf \
+  --reset
+```
+
+检索样例问题：
+
+```bash
+cd backend
+uv run python -m app.vector_store search "Which Python version does the SDK require?" --top-k 1
+```
+
+如果只是本地验收 Milvus 集成，不想消耗真实 embedding API，可以运行确定性 embedding 集成测试：
+
+```bash
+cd backend
+RUN_MILVUS_TESTS=1 uv run pytest tests/test_vector_store.py -q
+```
+
 ## 当前能力
 
 - FastAPI 最小后端。
@@ -113,3 +144,4 @@ uv run pytest -q
 - Docker Compose 启动 Milvus standalone。
 - 后端读取 `.env` 并暴露非敏感配置状态。
 - Markdown/TXT/PDF 文档解析与稳定切块。
+- Milvus 向量入库与 top-k 相似度检索。

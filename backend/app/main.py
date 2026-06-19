@@ -37,6 +37,7 @@ def config_status() -> dict[str, object]:
         "chat_model": settings.chat_model,
         "embedding_model": settings.embedding_model,
         "milvus_uri": settings.milvus_uri,
+        "milvus_collection": settings.milvus_collection,
         "rag_top_k": settings.rag_top_k,
         "chunk_size": settings.chunk_size,
         "chunk_overlap": settings.chunk_overlap,

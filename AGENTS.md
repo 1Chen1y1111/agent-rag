@@ -51,7 +51,9 @@
 - `backend/app/main.py`：FastAPI 应用入口，负责应用实例、CORS、健康检查和非敏感配置状态接口。不要在这里堆业务逻辑。
 - `backend/app/config.py`：读取仓库根目录 `.env` 和环境变量，提供配置默认值、配置校验和 RAG 配置就绪判断。不得从状态接口暴露 API Key 等敏感值。
 - `backend/app/document_processing.py`：负责文档类型识别、Markdown/TXT/PDF 文本提取、稳定切块和 CLI JSON 输出。边界止于解析与 chunk 生成，不做 embedding、向量入库或问答。
+- `backend/app/vector_store.py`：负责 OpenAI-compatible embedding 客户端创建、chunk 到 LangChain Document 的转换、Milvus 入库和相似度检索。边界止于向量检索，不做聊天生成。
 - `backend/tests/test_document_processing.py`：验证文档解析、metadata、切块边界和不支持格式错误。
+- `backend/tests/test_vector_store.py`：验证向量库适配层，并在显式开启时连接 Milvus 做集成检索。
 - `frontend/src/App.tsx`：当前最小前端入口，负责展示项目骨架页和后端健康检查状态。后续扩展上传、对话和审核时应保持组件职责清晰。
 - `frontend/src/styles.css`：当前页面样式，负责基础布局、状态展示和移动端适配。
 - `docker-compose.yml`：定义本地 Milvus standalone 及其 etcd、minio 依赖服务。
@@ -62,4 +64,4 @@
 - 第一阶段不做登录、多租户、权限、云部署。
 - 第一阶段不做网页抓取。
 - 当前 PDF 解析只支持可提取文本的 PDF，不做扫描版 OCR。
-- 文档解析完成后，下一步才接 embedding、Milvus 入库和检索。
+- 向量入库完成后，下一步才做文档上传 API。

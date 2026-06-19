@@ -34,12 +34,19 @@ class Settings(BaseSettings):
     embedding_model: str = "text-embedding-3-small"
 
     milvus_uri: str = "http://localhost:19530"
+    milvus_collection: str = "agent_rag_chunks"
     rag_top_k: int = Field(default=5, ge=1, le=20)
     rag_score_threshold: float = Field(default=0.35, ge=0, le=1)
     chunk_size: int = Field(default=800, ge=100, le=4000)
     chunk_overlap: int = Field(default=120, ge=0, le=1000)
 
-    @field_validator("openai_api_key", "chat_model", "embedding_model", "milvus_uri")
+    @field_validator(
+        "openai_api_key",
+        "chat_model",
+        "embedding_model",
+        "milvus_uri",
+        "milvus_collection",
+    )
     @classmethod
     def strip_text(cls, value: str) -> str:
         """清理字符串配置两端空白，避免 `.env` 中的误输入影响校验。"""
@@ -66,6 +73,8 @@ class Settings(BaseSettings):
             missing.append("EMBEDDING_MODEL")
         if not self.milvus_uri:
             missing.append("MILVUS_URI")
+        if not self.milvus_collection:
+            missing.append("MILVUS_COLLECTION")
         return missing
 
     @property
@@ -101,6 +110,7 @@ def main() -> None:
     print(f"chat_model={settings.chat_model}")
     print(f"embedding_model={settings.embedding_model}")
     print(f"milvus_uri={settings.milvus_uri}")
+    print(f"milvus_collection={settings.milvus_collection}")
     print(f"rag_top_k={settings.rag_top_k}")
     print(f"chunk_size={settings.chunk_size}")
     print(f"chunk_overlap={settings.chunk_overlap}")
