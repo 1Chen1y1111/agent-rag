@@ -7,6 +7,7 @@ from fastapi import FastAPI
 from fastapi.middleware.cors import CORSMiddleware
 
 from app.config import get_settings
+from app.documents_api import router as documents_router
 
 app = FastAPI(title="Agent RAG API")
 
@@ -17,6 +18,8 @@ app.add_middleware(
     allow_methods=["*"],
     allow_headers=["*"],
 )
+
+app.include_router(documents_router)
 
 
 @app.get("/api/health")
@@ -38,6 +41,7 @@ def config_status() -> dict[str, object]:
         "embedding_model": settings.embedding_model,
         "milvus_uri": settings.milvus_uri,
         "milvus_collection": settings.milvus_collection,
+        "database_url_configured": bool(settings.database_url),
         "rag_top_k": settings.rag_top_k,
         "chunk_size": settings.chunk_size,
         "chunk_overlap": settings.chunk_overlap,

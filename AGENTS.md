@@ -51,12 +51,17 @@
 - `backend/app/main.py`：FastAPI 应用入口，负责应用实例、CORS、健康检查和非敏感配置状态接口。不要在这里堆业务逻辑。
 - `backend/app/config.py`：读取仓库根目录 `.env` 和环境变量，提供配置默认值、配置校验和 RAG 配置就绪判断。不得从状态接口暴露 API Key 等敏感值。
 - `backend/app/document_processing.py`：负责文档类型识别、Markdown/TXT/PDF 文本提取、稳定切块和 CLI JSON 输出。边界止于解析与 chunk 生成，不做 embedding、向量入库或问答。
+- `backend/app/document_repository.py`：负责上传文档 PostgreSQL 元数据表的初始化、查询和状态更新。只保存文件名、状态、chunk 数和错误摘要，不保存上传原文。
+- `backend/app/document_ingestion.py`：负责上传文件的导入编排，把临时文件解析、chunk metadata 改写、embedding 入库和 PostgreSQL 状态更新串起来。边界止于导入流程，不处理 HTTP 响应。
+- `backend/app/documents_api.py`：负责文档上传和列表查询的 FastAPI 路由、依赖注入和错误码映射。不要把解析、入库或持久化细节堆在路由函数里。
 - `backend/app/vector_store.py`：负责 OpenAI-compatible embedding 客户端创建、chunk 到 LangChain Document 的转换、Milvus 入库和相似度检索。边界止于向量检索，不做聊天生成。
 - `backend/tests/test_document_processing.py`：验证文档解析、metadata、切块边界和不支持格式错误。
+- `backend/tests/test_document_repository.py`：验证上传文档 PostgreSQL 元数据的 processing/indexed/failed 状态流；默认跳过真实数据库连接，显式开启时才跑集成测试。
+- `backend/tests/test_documents_api.py`：验证文档上传 API 的请求语义、格式校验和最小导入闭环，测试中替换 embedding 与 Milvus 入库。
 - `backend/tests/test_vector_store.py`：验证向量库适配层，并在显式开启时连接 Milvus 做集成检索。
 - `frontend/src/App.tsx`：当前最小前端入口，负责展示项目骨架页和后端健康检查状态。后续扩展上传、对话和审核时应保持组件职责清晰。
 - `frontend/src/styles.css`：当前页面样式，负责基础布局、状态展示和移动端适配。
-- `docker-compose.yml`：定义本地 Milvus standalone 及其 etcd、minio 依赖服务。
+- `docker-compose.yml`：定义本地 PostgreSQL、Milvus standalone 及其 etcd、minio 依赖服务。
 - `samples/knowledge/`：本地验收用样例知识库，覆盖 Markdown、TXT、PDF 三种输入。
 
 ## 当前边界
@@ -64,4 +69,5 @@
 - 第一阶段不做登录、多租户、权限、云部署。
 - 第一阶段不做网页抓取。
 - 当前 PDF 解析只支持可提取文本的 PDF，不做扫描版 OCR。
-- 向量入库完成后，下一步才做文档上传 API。
+- 当前文档上传 API 是同步导入，不做后台任务队列。
+- 当前前端暂不提供上传页面，先通过 HTTP API 验收后端闭环。

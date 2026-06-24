@@ -1,4 +1,21 @@
 services:
+  postgres:
+    container_name: agent-rag-postgres
+    image: postgres:18.1
+    environment:
+      POSTGRES_DB: agent_rag
+      POSTGRES_USER: agent_rag
+      POSTGRES_PASSWORD: agent_rag
+    ports:
+      - "5432:5432"
+    volumes:
+      - ${DOCKER_VOLUME_DIRECTORY:-.}/volumes/postgres:/var/lib/postgresql
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U agent_rag -d agent_rag"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+
   etcd:
     container_name: milvus-etcd
     image: quay.io/coreos/etcd:v3.5.25
@@ -61,4 +78,4 @@ services:
 
 networks:
   default:
-    name: milvus
+    name: agent-rag

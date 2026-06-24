@@ -35,6 +35,7 @@ class Settings(BaseSettings):
 
     milvus_uri: str = "http://localhost:19530"
     milvus_collection: str = "agent_rag_chunks"
+    database_url: str = "postgresql://agent_rag:agent_rag@localhost:5432/agent_rag"
     rag_top_k: int = Field(default=5, ge=1, le=20)
     rag_score_threshold: float = Field(default=0.35, ge=0, le=1)
     chunk_size: int = Field(default=800, ge=100, le=4000)
@@ -46,6 +47,7 @@ class Settings(BaseSettings):
         "embedding_model",
         "milvus_uri",
         "milvus_collection",
+        "database_url",
     )
     @classmethod
     def strip_text(cls, value: str) -> str:
@@ -75,6 +77,8 @@ class Settings(BaseSettings):
             missing.append("MILVUS_URI")
         if not self.milvus_collection:
             missing.append("MILVUS_COLLECTION")
+        if not self.database_url:
+            missing.append("DATABASE_URL")
         return missing
 
     @property
@@ -111,6 +115,7 @@ def main() -> None:
     print(f"embedding_model={settings.embedding_model}")
     print(f"milvus_uri={settings.milvus_uri}")
     print(f"milvus_collection={settings.milvus_collection}")
+    print(f"database_url_configured={bool(settings.database_url)}")
     print(f"rag_top_k={settings.rag_top_k}")
     print(f"chunk_size={settings.chunk_size}")
     print(f"chunk_overlap={settings.chunk_overlap}")

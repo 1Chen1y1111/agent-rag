@@ -119,6 +119,24 @@ def index_paths(
 ) -> IndexingResult:
     """解析并索引多个本地文档路径，返回写入 Milvus 的 chunk 数和主键。"""
     chunks = _load_chunks(paths, settings)
+    return index_chunks(
+        chunks,
+        embeddings,
+        settings,
+        collection_name=collection_name,
+        drop_old=drop_old,
+    )
+
+
+def index_chunks(
+    chunks: list[DocumentChunk],
+    embeddings: Embeddings,
+    settings: Settings,
+    *,
+    collection_name: str | None = None,
+    drop_old: bool = False,
+) -> IndexingResult:
+    """索引已解析好的 chunk，供 CLI 路径和上传 API 复用同一入库逻辑。"""
     if not chunks:
         raise ValueError("No chunks were produced from the provided documents")
 

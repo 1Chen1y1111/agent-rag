@@ -2,7 +2,7 @@
 
 一个小步迭代的 RAG 知识库练习项目。
 
-当前进度：第 4 步 Milvus 向量入库与检索。
+当前进度：第 5 步文档上传 API。
 
 ## 本地启动
 
@@ -21,7 +21,7 @@ cp frontend/.env.example frontend/.env
 
 前端配置在 `frontend/.env`，默认连接 `http://127.0.0.1:8000`。
 
-启动 Milvus：
+启动 PostgreSQL 和 Milvus：
 
 ```bash
 docker compose up -d
@@ -49,6 +49,7 @@ npm run dev
 - 后端健康检查：http://127.0.0.1:8000/api/health
 - 后端配置状态：http://127.0.0.1:8000/api/config/status
 - 前端页面：http://127.0.0.1:5173
+- PostgreSQL：http://localhost:5432
 - Milvus gRPC：http://localhost:19530
 - Milvus 健康检查：http://localhost:9091/healthz
 
@@ -64,6 +65,7 @@ npm run dev
 - `EMBEDDING_MODEL`：Embedding 模型名。
 - `MILVUS_URI`：Milvus 连接地址。
 - `MILVUS_COLLECTION`：Milvus collection 名称。
+- `DATABASE_URL`：上传文档元数据 PostgreSQL 连接串，默认连接本地 Docker Compose 中的 `agent_rag` 数据库。
 - `RAG_TOP_K`：检索返回片段数。
 - `RAG_SCORE_THRESHOLD`：检索分数阈值。
 - `CHUNK_SIZE`：文档切块大小。
@@ -136,12 +138,45 @@ cd backend
 RUN_MILVUS_TESTS=1 uv run pytest tests/test_vector_store.py -q
 ```
 
+如果要验证 PostgreSQL 文档元数据 repository，需要先启动 `docker compose up -d postgres`，再运行：
+
+```bash
+cd backend
+RUN_POSTGRES_TESTS=1 uv run pytest tests/test_document_repository.py -q
+```
+
+## 文档上传 API
+
+上传 API 会同步完成解析、切块、embedding 和 Milvus 入库，并把文档状态写入 PostgreSQL。
+当前只保存文档元数据，不保存上传原文。
+
+上传样例文档：
+
+```bash
+curl -X POST http://127.0.0.1:8000/api/documents \
+  -F "file=@samples/knowledge/faq.txt"
+```
+
+查看上传记录：
+
+```bash
+curl http://127.0.0.1:8000/api/documents
+```
+
+上传成功后，可以继续用已有检索命令验收入库结果：
+
+```bash
+cd backend
+uv run python -m app.vector_store search "How does streaming improve the chat experience?" --top-k 1
+```
+
 ## 当前能力
 
 - FastAPI 最小后端。
 - React/Vite 最小前端。
 - 前端读取后端健康检查并展示连接状态。
-- Docker Compose 启动 Milvus standalone。
+- Docker Compose 启动 PostgreSQL 和 Milvus standalone。
 - 后端读取 `.env` 并暴露非敏感配置状态。
 - Markdown/TXT/PDF 文档解析与稳定切块。
 - Milvus 向量入库与 top-k 相似度检索。
+- 后端文档上传 API，支持上传后同步入库并记录 PostgreSQL 元数据。
