@@ -2,7 +2,7 @@
 
 一个小步迭代的 RAG 知识库练习项目。
 
-当前进度：第 5 步文档上传 API。
+当前进度：第 6 步后端 RAG 问答 API。
 
 ## 本地启动
 
@@ -170,6 +170,34 @@ cd backend
 uv run python -m app.vector_store search "How does streaming improve the chat experience?" --top-k 1
 ```
 
+## RAG 问答 API
+
+问答 API 会先从 Milvus 检索相关 chunk，再把检索片段拼入 prompt 调用 OpenAI-compatible 聊天模型。
+当前是单轮、非流式接口；多轮上下文和 SSE 流式输出放到后续步骤。
+
+提问样例：
+
+```bash
+curl -X POST http://127.0.0.1:8000/api/chat \
+  -H "Content-Type: application/json" \
+  -d '{"question":"Which Python version does the SDK require?"}'
+```
+
+响应会包含答案和来源片段：
+
+```json
+{
+  "answer": "The SDK requires Python 3.13 or later.",
+  "sources": [
+    {
+      "document_name": "sdk-guide.pdf",
+      "page_number": 1,
+      "chunk_index": 0
+    }
+  ]
+}
+```
+
 ## 当前能力
 
 - FastAPI 最小后端。
@@ -180,3 +208,4 @@ uv run python -m app.vector_store search "How does streaming improve the chat ex
 - Markdown/TXT/PDF 文档解析与稳定切块。
 - Milvus 向量入库与 top-k 相似度检索。
 - 后端文档上传 API，支持上传后同步入库并记录 PostgreSQL 元数据。
+- 后端 RAG 问答 API，支持基于知识库片段生成单轮非流式答案并返回来源。
