@@ -79,6 +79,49 @@ def test_rag_service_uses_retrieval_context_to_answer() -> None:
     assert captured["messages"]
 
 
+def test_rag_service_streams_tokens_then_sources() -> None:
+    """流式问答应先输出 token 事件，最后输出 sources 和 done。"""
+    result = RetrievalResult(
+        content="SDK version requires Python 3.13 or later.",
+        score=0.12,
+        metadata={
+            "document_name": "sdk-guide.pdf",
+            "page_number": 1,
+            "chunk_index": 0,
+        },
+    )
+    service = RagService(
+        settings=Settings(openai_api_key="test-key"),
+        retriever=lambda question: [result],
+        streaming_chat_invoker=lambda messages: ["The SDK ", "requires Python 3.13."],
+    )
+
+    events = list(service.stream_answer("Which Python version does the SDK require?"))
+
+    assert events[0].startswith("event: token")
+    assert '"content": "The SDK "' in events[0]
+    assert events[1].startswith("event: token")
+    assert "Python 3.13" in events[1]
+    assert events[2].startswith("event: sources")
+    assert "sdk-guide.pdf" in events[2]
+    assert events[3] == "event: done\ndata: {}\n\n"
+
+
+def test_rag_service_streams_fallback_when_retrieval_is_empty() -> None:
+    """无检索命中时，流式问答应输出兜底答案和空来源。"""
+    service = RagService(
+        settings=Settings(openai_api_key="test-key"),
+        retriever=lambda question: [],
+        streaming_chat_invoker=lambda messages: ["should not be used"],
+    )
+
+    events = list(service.stream_answer("unknown question"))
+
+    assert NO_CONTEXT_ANSWER in events[0]
+    assert events[1] == 'event: sources\ndata: {"sources": []}\n\n'
+    assert events[2] == "event: done\ndata: {}\n\n"
+
+
 def test_retrieval_result_to_source_keeps_metadata() -> None:
     """检索结果转来源时，应保留常用来源字段和完整 metadata。"""
     result = RetrievalResult(

@@ -5,7 +5,8 @@
 
 from __future__ import annotations
 
-from collections.abc import Callable
+from collections.abc import Callable, Iterable
+import json
 from typing import Any
 
 from langchain_core.messages import BaseMessage, HumanMessage, SystemMessage
@@ -51,6 +52,7 @@ class RagAnswer(BaseModel):
 
 Retriever = Callable[[str], list[RetrievalResult]]
 ChatInvoker = Callable[[list[BaseMessage]], str]
+StreamingChatInvoker = Callable[[list[BaseMessage]], Iterable[str]]
 
 
 class RagService:
@@ -62,17 +64,16 @@ class RagService:
         settings: Settings,
         retriever: Retriever | None = None,
         chat_invoker: ChatInvoker | None = None,
+        streaming_chat_invoker: StreamingChatInvoker | None = None,
     ) -> None:
         self.settings = settings
         self._retriever = retriever
         self._chat_invoker = chat_invoker
+        self._streaming_chat_invoker = streaming_chat_invoker
 
     def answer(self, question: str) -> RagAnswer:
         """根据用户问题检索知识库并生成答案；空问题会被拒绝。"""
-        normalized_question = question.strip()
-        if not normalized_question:
-            raise ValueError("Question must not be empty")
-
+        normalized_question = normalize_question(question)
         results = self._retrieve(normalized_question)
         sources = [retrieval_result_to_source(result) for result in results]
         if not results:
@@ -83,6 +84,17 @@ class RagService:
         if not answer:
             answer = NO_CONTEXT_ANSWER
         return RagAnswer(answer=answer, sources=sources)
+
+    def stream_answer(self, question: str) -> Iterable[str]:
+        """根据用户问题生成 SSE 事件流；先输出答案片段，最后输出来源和结束事件。"""
+        normalized_question = normalize_question(question)
+        results = self._retrieve(normalized_question)
+        sources = [retrieval_result_to_source(result) for result in results]
+        if not results:
+            return stream_sse_events([NO_CONTEXT_ANSWER], sources)
+
+        messages = build_rag_messages(normalized_question, results)
+        return stream_sse_events(self._stream_chat(messages), sources)
 
     def _retrieve(self, question: str) -> list[RetrievalResult]:
         """执行知识库检索；测试可注入 retriever 避免连接 Milvus。"""
@@ -106,6 +118,12 @@ class RagService:
         response = chat_model.invoke(messages)
         return _message_content_to_text(response.content)
 
+    def _stream_chat(self, messages: list[BaseMessage]) -> Iterable[str]:
+        """流式调用聊天模型；测试可注入 streaming_chat_invoker 避免真实流式请求。"""
+        if self._streaming_chat_invoker is not None:
+            return self._streaming_chat_invoker(messages)
+        return stream_chat_model(self.settings, messages)
+
 
 def build_chat_model(settings: Settings) -> ChatOpenAI:
     """创建 OpenAI-compatible 聊天模型客户端，用于非流式问答。"""
@@ -116,6 +134,26 @@ def build_chat_model(settings: Settings) -> ChatOpenAI:
         base_url=str(settings.openai_base_url),
         temperature=0.2,
     )
+
+
+def stream_chat_model(
+    settings: Settings,
+    messages: list[BaseMessage],
+) -> Iterable[str]:
+    """创建聊天模型并逐段产出模型流式响应文本。"""
+    chat_model = build_chat_model(settings)
+    for chunk in chat_model.stream(messages):
+        text = _message_content_to_text(chunk.content)
+        if text:
+            yield text
+
+
+def normalize_question(question: str) -> str:
+    """清理用户问题并拒绝空问题，保证检索和 prompt 看到的是有效文本。"""
+    normalized_question = question.strip()
+    if not normalized_question:
+        raise ValueError("Question must not be empty")
+    return normalized_question
 
 
 def build_rag_messages(
@@ -148,6 +186,34 @@ def format_retrieval_context(retrieval_results: list[RetrievalResult]) -> str:
             f"content:\n{result.content}"
         )
     return "\n\n".join(blocks)
+
+
+def stream_sse_events(
+    token_chunks: Iterable[str],
+    sources: list[RagSource],
+) -> Iterable[str]:
+    """将模型文本片段和最终来源转换为 SSE wire format。"""
+    emitted_token = False
+    for chunk in token_chunks:
+        if not chunk:
+            continue
+        emitted_token = True
+        yield format_sse_event("token", {"content": chunk})
+
+    if not emitted_token:
+        yield format_sse_event("token", {"content": NO_CONTEXT_ANSWER})
+
+    yield format_sse_event(
+        "sources",
+        {"sources": [source.model_dump(mode="json") for source in sources]},
+    )
+    yield format_sse_event("done", {})
+
+
+def format_sse_event(event: str, data: dict[str, Any]) -> str:
+    """把事件名和 JSON 数据编码成 text/event-stream 片段。"""
+    payload = json.dumps(data, ensure_ascii=False)
+    return f"event: {event}\ndata: {payload}\n\n"
 
 
 def retrieval_result_to_source(result: RetrievalResult) -> RagSource:

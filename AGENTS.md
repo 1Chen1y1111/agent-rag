@@ -54,14 +54,14 @@
 - `backend/app/document_repository.py`：负责上传文档 PostgreSQL 元数据表的初始化、查询和状态更新。只保存文件名、状态、chunk 数和错误摘要，不保存上传原文。
 - `backend/app/document_ingestion.py`：负责上传文件的导入编排，把临时文件解析、chunk metadata 改写、embedding 入库和 PostgreSQL 状态更新串起来。边界止于导入流程，不处理 HTTP 响应。
 - `backend/app/documents_api.py`：负责文档上传和列表查询的 FastAPI 路由、依赖注入和错误码映射。不要把解析、入库或持久化细节堆在路由函数里。
-- `backend/app/rag_service.py`：负责单轮 RAG 问答编排，包括向量检索、prompt 组装、聊天模型调用和来源结果转换。当前不保存会话历史，不做 SSE 流式输出。
-- `backend/app/chat_api.py`：负责单轮问答 FastAPI 路由、请求/响应模型、依赖注入和错误码映射。不要把检索和模型调用细节堆在路由函数里。
+- `backend/app/rag_service.py`：负责单轮 RAG 问答编排，包括向量检索、prompt 组装、聊天模型调用、SSE 事件编码和来源结果转换。当前不保存会话历史。
+- `backend/app/chat_api.py`：负责单轮问答 FastAPI 路由、请求/响应模型、SSE StreamingResponse、依赖注入和错误码映射。不要把检索和模型调用细节堆在路由函数里。
 - `backend/app/vector_store.py`：负责 OpenAI-compatible embedding 客户端创建、chunk 到 LangChain Document 的转换、Milvus 入库和相似度检索。边界止于向量检索，不做聊天生成。
-- `backend/tests/test_chat_api.py`：验证单轮问答 API 的请求语义、响应来源和缺少字段错误。
+- `backend/tests/test_chat_api.py`：验证单轮问答 API 的请求语义、非流式响应、SSE 响应和缺少字段错误。
 - `backend/tests/test_document_processing.py`：验证文档解析、metadata、切块边界和不支持格式错误。
 - `backend/tests/test_document_repository.py`：验证上传文档 PostgreSQL 元数据的 processing/indexed/failed 状态流；默认跳过真实数据库连接，显式开启时才跑集成测试。
 - `backend/tests/test_documents_api.py`：验证文档上传 API 的请求语义、格式校验和最小导入闭环，测试中替换 embedding 与 Milvus 入库。
-- `backend/tests/test_rag_service.py`：验证 RAG prompt 组装、无检索命中兜底、来源转换和 fake 模型调用。
+- `backend/tests/test_rag_service.py`：验证 RAG prompt 组装、无检索命中兜底、SSE 事件顺序、来源转换和 fake 模型调用。
 - `backend/tests/test_vector_store.py`：验证向量库适配层，并在显式开启时连接 Milvus 做集成检索。
 - `frontend/src/App.tsx`：当前最小前端入口，负责展示项目骨架页和后端健康检查状态。后续扩展上传、对话和审核时应保持组件职责清晰。
 - `frontend/src/styles.css`：当前页面样式，负责基础布局、状态展示和移动端适配。
@@ -74,5 +74,5 @@
 - 第一阶段不做网页抓取。
 - 当前 PDF 解析只支持可提取文本的 PDF，不做扫描版 OCR。
 - 当前文档上传 API 是同步导入，不做后台任务队列。
-- 当前问答 API 是单轮非流式，不做多轮上下文记忆和 SSE。
+- 当前问答 API 是单轮接口，已支持非流式和 SSE 流式输出，但不做多轮上下文记忆。
 - 当前前端暂不提供上传页面，先通过 HTTP API 验收后端闭环。

@@ -2,7 +2,7 @@
 
 一个小步迭代的 RAG 知识库练习项目。
 
-当前进度：第 6 步后端 RAG 问答 API。
+当前进度：第 7 步后端 SSE 流式问答 API。
 
 ## 本地启动
 
@@ -173,9 +173,9 @@ uv run python -m app.vector_store search "How does streaming improve the chat ex
 ## RAG 问答 API
 
 问答 API 会先从 Milvus 检索相关 chunk，再把检索片段拼入 prompt 调用 OpenAI-compatible 聊天模型。
-当前是单轮、非流式接口；多轮上下文和 SSE 流式输出放到后续步骤。
+当前是单轮接口；多轮上下文记忆放到后续步骤。
 
-提问样例：
+非流式提问样例：
 
 ```bash
 curl -X POST http://127.0.0.1:8000/api/chat \
@@ -198,6 +198,30 @@ curl -X POST http://127.0.0.1:8000/api/chat \
 }
 ```
 
+SSE 流式提问样例：
+
+```bash
+curl -N -X POST http://127.0.0.1:8000/api/chat/stream \
+  -H "Content-Type: application/json" \
+  -d '{"question":"Which Python version does the SDK require?"}'
+```
+
+流式响应会先输出答案片段，再输出来源和结束事件：
+
+```text
+event: token
+data: {"content":"The SDK "}
+
+event: token
+data: {"content":"requires Python 3.13 or later."}
+
+event: sources
+data: {"sources":[{"document_name":"sdk-guide.pdf","page_number":1,"chunk_index":0}]}
+
+event: done
+data: {}
+```
+
 ## 当前能力
 
 - FastAPI 最小后端。
@@ -208,4 +232,4 @@ curl -X POST http://127.0.0.1:8000/api/chat \
 - Markdown/TXT/PDF 文档解析与稳定切块。
 - Milvus 向量入库与 top-k 相似度检索。
 - 后端文档上传 API，支持上传后同步入库并记录 PostgreSQL 元数据。
-- 后端 RAG 问答 API，支持基于知识库片段生成单轮非流式答案并返回来源。
+- 后端 RAG 问答 API，支持基于知识库片段生成单轮非流式答案或 SSE 流式答案，并返回来源。
