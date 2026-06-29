@@ -63,8 +63,8 @@
 - `backend/tests/test_documents_api.py`：验证文档上传 API 的请求语义、格式校验和最小导入闭环，测试中替换 embedding 与 Milvus 入库。
 - `backend/tests/test_rag_service.py`：验证 RAG prompt 组装、无检索命中兜底、SSE 事件顺序、来源转换和 fake 模型调用。
 - `backend/tests/test_vector_store.py`：验证向量库适配层，并在显式开启时连接 Milvus 做集成检索。
-- `frontend/src/App.tsx`：当前最小前端入口，负责展示项目骨架页和后端健康检查状态。后续扩展上传、对话和审核时应保持组件职责清晰。
-- `frontend/src/styles.css`：当前页面样式，负责基础布局、状态展示和移动端适配。
+- `frontend/src/App.tsx`：当前最小前端入口，负责后端健康检查、浏览器 localStorage 会话历史、SSE 流式消费和来源展示。不要在这里加入文档上传 UI、后端会话持久化或多轮上下文编排。
+- `frontend/src/styles.css`：当前页面样式，负责左侧历史栏、右侧对话区、消息气泡、来源列表、输入栏、左右独立滚动和移动端适配。
 - `docker-compose.yml`：定义本地 PostgreSQL、Milvus standalone 及其 etcd、minio 依赖服务。
 - `samples/knowledge/`：本地验收用样例知识库，覆盖 Markdown、TXT、PDF 三种输入。
 
@@ -75,4 +75,7 @@
 - 当前 PDF 解析只支持可提取文本的 PDF，不做扫描版 OCR。
 - 当前文档上传 API 是同步导入，不做后台任务队列。
 - 当前问答 API 是单轮接口，已支持非流式和 SSE 流式输出，但不做多轮上下文记忆。
-- 当前前端暂不提供上传页面，先通过 HTTP API 验收后端闭环。
+- 当前前端暂不提供上传页面，先通过 HTTP API 上传文档。
+- 当前前端聊天历史只保存在浏览器 localStorage，刷新页面可恢复，但换浏览器、清缓存或后端重启都不会同步这些历史。
+- 当前前端历史记录只是 UI 层会话切换，不会把历史消息发送给后端，也不代表后端具备多轮记忆。
+- 当前前端删除对话只删除 localStorage 中的会话记录，不删除 PostgreSQL 文档元数据、Milvus 向量或上传源文档。
